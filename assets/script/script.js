@@ -102,65 +102,15 @@ const showProducts = (() => {
     const productsContainer = document.getElementById("productsContainer");
     const productBtns = document.querySelectorAll(".products-btn");
 
-    const sqlQueries = {
-        latestProducts: `SELECT i.id, i.title, i.price, i.main_photo,
-            COUNT(c.id) AS comment_count,
-            COALESCE(AVG(c.rating), 0) AS average_rating,
-            EXISTS (
-                SELECT 1
-                FROM favorite AS f
-                WHERE f.item_id = i.id AND f.user_id = ?
-            ) AS is_favorite
-        FROM items AS i
-        LEFT JOIN comments AS c ON i.id = c.item_id
-        GROUP BY i.id, i.title, i.price, i.main_photo
-        ORDER BY i.created_at DESC
-        LIMIT 8`,
-
-        topRating: `SELECT i.id, i.title, i.price, i.main_photo,
-            COUNT(c.id) AS comment_count,
-            COALESCE(AVG(c.rating), 0) AS average_rating,
-            EXISTS (
-                SELECT 1
-                FROM favorite AS f
-                WHERE f.item_id = i.id AND f.user_id = ?
-            ) AS is_favorite
-        FROM items AS i
-        LEFT JOIN comments AS c ON i.id = c.item_id
-        GROUP BY i.id, i.title, i.price, i.main_photo
-        ORDER BY average_rating DESC
-        LIMIT 8`,
-
-        bestSelling: `SELECT i.id, i.title, i.price, i.main_photo,
-            COUNT(c.id) AS comment_count,
-            COALESCE(AVG(c.rating), 0) AS average_rating,
-            EXISTS (
-                SELECT 1
-                FROM favorite AS f
-                WHERE f.item_id = i.id AND f.user_id = ?
-            ) AS is_favorite
-        FROM items AS i
-        LEFT JOIN comments AS c ON i.id = c.item_id
-        GROUP BY i.id, i.title, i.price, i.main_photo
-        ORDER BY i.sold DESC
-        LIMIT 8`
-    };
-
     // معالجة الأحداث وإرسال الإستعلامات بالتزامن باستخدام async و await لمنع حدوث تداخل الأوامر
     const fetchProducts = async (queryKey = 'latestProducts') => {
-        const query = sqlQueries[queryKey];
-        if (!query) {
-            console.error("Invalid filter selected.");
-            return;
-        }
-
         try {
             const response = await fetch("show-products.php", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
                 },
-                body: JSON.stringify({ sql: query })
+                body: JSON.stringify({ queryKey: queryKey })
             });
 
             if (!response.ok) {

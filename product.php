@@ -13,7 +13,7 @@ if (!isset($_SESSION['user'])) {
 $user = $_SESSION['user'];
 
 //get the product ID from the URL
-$productId = isset($_GET['id']) ? intval($_GET['id']) : '';
+$productId = isset($_GET['id']) ? intval($_GET['id']) : 0;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -63,7 +63,7 @@ $productId = isset($_GET['id']) ? intval($_GET['id']) : '';
                             <a class="nav-link" href="#">Support</a>
                         </li>
                     </ul>
-    
+
                     <div class="d-lg-flex col-lg-3 justify-content-lg-end gap-1">
 
                         <!-- search section -->
@@ -89,7 +89,7 @@ $productId = isset($_GET['id']) ? intval($_GET['id']) : '';
                                     </div>
                                 </div>
                                 <hr class="mb-2">
-                                <div class="fav-products row row-cols-1">                                    
+                                <div class="fav-products row row-cols-1">
                                     <div class="fav-product col px-3">
                                         <div class="row g-1">
                                             <div class="col-4 p-2 overflow-hidden">
@@ -242,7 +242,8 @@ $productId = isset($_GET['id']) ? intval($_GET['id']) : '';
                 COALESCE(AVG(c.rating), 0) AS average_rating
                 FROM items AS i
                 LEFT JOIN comments AS c ON c.item_id = i.id
-                WHERE i.id = ?");
+                WHERE i.id = ?
+                GROUP BY i.id, i.title, i.description, i.price, i.main_photo, i.photos, i.amount, i.sold");
             $stmt->bind_param("i", $productId);
             $stmt->execute();
             $result = $stmt->get_result();
@@ -253,7 +254,7 @@ $productId = isset($_GET['id']) ? intval($_GET['id']) : '';
                 $description = $row['description'];
                 $price = $row['price'];
                 $main_photo = $row['main_photo'];
-                $photos = $row['photos'];
+                $photos = json_decode($row['photos'], true); // Decode JSON
                 $available = $row['available'];
                 $comments = $row['comment_count'];
                 $rating = (int)$row['average_rating'];
@@ -264,7 +265,7 @@ $productId = isset($_GET['id']) ? intval($_GET['id']) : '';
                 <ol class="breadcrumb">
                     <li class="breadcrumb-item"><a href="index.php">Home</a></li>
                     <li class="breadcrumb-item"><a href="#">Products</a></li>
-                    <li class="breadcrumb-item active text-truncate" aria-current="page"><?php echo $title; ?></li>
+                    <li class="breadcrumb-item active text-truncate" aria-current="page"><?php echo htmlspecialchars($title); ?></li>
                 </ol>
             </nav>
 
@@ -275,14 +276,14 @@ $productId = isset($_GET['id']) ? intval($_GET['id']) : '';
                 <div class="col-6">
                     <div class="row g-4 justify-content-end">
                         <?php
-                        if(!empty($photos)) {
+                        if(!empty($photos) && is_array($photos)) {
                             ?>
                             <div class="col-2 d-flex flex-column align-items-center justify-content-start gap-3">
                             <?php
                             foreach ($photos as $photo) {
                                 ?>
                                 <button class="btn p-0 m-0 rounded-0 border-0">
-                                    <img src="assets/img/<?php echo $photo; ?>" alt="" class="object-fit-cover" width="80px" height="80px">
+                                    <img src="assets/img/<?php echo htmlspecialchars($photo); ?>" alt="" class="object-fit-cover" width="80px" height="80px">
                                 </button>
                                 <?php
                             }
@@ -292,7 +293,7 @@ $productId = isset($_GET['id']) ? intval($_GET['id']) : '';
                         }
                         ?>
                         <div class="col-10">
-                            <img src="assets/img/<?php echo $main_photo; ?>" alt="" class="object-fit-cover" width="100%" height="400px">
+                            <img src="assets/img/<?php echo htmlspecialchars($main_photo); ?>" alt="" class="object-fit-cover" width="100%" height="400px">
                         </div>
                     </div>
                 </div>
@@ -300,7 +301,7 @@ $productId = isset($_GET['id']) ? intval($_GET['id']) : '';
                 <!-- show product details -->
                 <div class="col-6 d-flex flex-column justify-content-between">
                     <small class="text-secondary fw-medium">Category</small>
-                    <h2 class="mb-3"><?php echo $title; ?></h2>
+                    <h2 class="mb-3"><?php echo htmlspecialchars($title); ?></h2>
                     <h6 class="mb-4">
                         <!-- number of stars for rating -->
                         <?php
@@ -312,7 +313,7 @@ $productId = isset($_GET['id']) ? intval($_GET['id']) : '';
                         <!-- number of comments -->
                         <small class="text-secondary">(<?php echo $comments; ?> Reviews)</small>
                     </h6>
-                    <h3 class="fw-bold mb-4">$<?php echo $price; ?></h3>
+                    <h3 class="fw-bold mb-4">$<?php echo htmlspecialchars($price); ?></h3>
                     <div class="row mb-5">
                         <!-- some details -->
                         <div class="col-6">
@@ -375,7 +376,7 @@ $productId = isset($_GET['id']) ? intval($_GET['id']) : '';
                     <div class="mt-4 lh-base" id="productInfoContainer">
 
                         <!-- description content -->
-                        <div id="descriptionContent" class="active-content"><?php echo $description; ?></div>
+                        <div id="descriptionContent" class="active-content"><?php echo htmlspecialchars($description); ?></div>
 
                         <!-- comments -->
                         <div id="commentsContent" style="display: none;">
@@ -406,10 +407,10 @@ $productId = isset($_GET['id']) ? intval($_GET['id']) : '';
                                         <!-- profile photo -->
                                         <div class="d-flex jsutify-content-start align-items-center gap-2 mb-2">
                                             <div class="rounded-circle d-flex justify-content-center align-items-center overflow-hidden">
-                                                <img src="assets/img/profiles/<?php echo $profile; ?>" alt="" style="width: 3rem;">
+                                                <img src="assets/img/profiles/<?php echo htmlspecialchars($profile); ?>" alt="" style="width: 3rem;">
                                             </div>
                                             <!-- name -->
-                                            <h5 class="mb-0"><?php echo $name; ?></h5>
+                                            <h5 class="mb-0"><?php echo htmlspecialchars($name); ?></h5>
                                         </div>
                                         <!-- number of stars -->
                                         <div class="mb-2">
@@ -421,7 +422,7 @@ $productId = isset($_GET['id']) ? intval($_GET['id']) : '';
                                             ?>
                                         </div>
                                         <!-- comment -->
-                                        <p class="mb-2"><?php echo $comment; ?></p>
+                                        <p class="mb-2"><?php echo htmlspecialchars($comment); ?></p>
                                         <!-- date of publish -->
                                         <small class="text-secondary fw-medium"><?php echo "$dateString $formattedDate"; ?></small>
                                     </div>
@@ -580,11 +581,11 @@ $productId = isset($_GET['id']) ? intval($_GET['id']) : '';
                     <a href="/" class="d-flex align-items-center mb-3 link-body-emphasis text-decoration-none fs-4 fw-medium text-dark">Shop.com</a>
                     <p class="text-body-secondary">© 2024</p>
                 </div>
-            
+
                 <div class="col mb-3">
-            
+
                 </div>
-            
+
                 <div class="col mb-3">
                     <h5>Browse</h5>
                     <ul class="nav flex-column">
@@ -594,7 +595,7 @@ $productId = isset($_GET['id']) ? intval($_GET['id']) : '';
                         <li class="nav-item mb-2"><a href="#" class="nav-link p-0 text-body-secondary">Smart & Office</a></li>
                     </ul>
                 </div>
-            
+
                 <div class="col mb-3">
                     <h5>FAQ & Support</h5>
                     <ul class="nav flex-column">
@@ -605,7 +606,7 @@ $productId = isset($_GET['id']) ? intval($_GET['id']) : '';
                         <li class="nav-item mb-2"><a href="#" class="nav-link p-0 text-body-secondary">Terms Of Use</a></li>
                     </ul>
                 </div>
-            
+
                 <div class="col mb-3">
                     <h5>Follow</h5>
                     <ul class="nav flex-column">
